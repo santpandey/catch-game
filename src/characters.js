@@ -77,7 +77,7 @@ export async function createCharacters(scene) {
   // Forced perspective: at 31m a true-scale human is ~20px and the theatre
   // dies. The eye cannot measure scale across that depth, so the thrower
   // is oversized for readability — standard game cheat.
-  thrower.scale.setScalar(1.9);
+  thrower.scale.setScalar(2.4);
   thrower.lookAt(BAT_CONTACT.x, 0, BAT_CONTACT.z);
   scene.add(thrower);
   const throwerMixer = new THREE.AnimationMixer(thrower);
@@ -87,8 +87,12 @@ export async function createCharacters(scene) {
 
   // --- Batsman: kneeling at the pitch's left border, facing the thrower ---
   const batsman = SkeletonUtils.clone(soldierG.scene);
-  batsman.position.set(BAT_CONTACT.x - 0.45, 0, BAT_CONTACT.z + 0.55);
+  batsman.position.set(BAT_CONTACT.x - 0.45, 0, BAT_CONTACT.z + 0.7);
   batsman.scale.setScalar(1.15); // slight boost — he reads small at 6m too
+  // Faces the feeder down-pitch: the drill's coach kneels facing the
+  // incoming throw to deflect-cut, per coaching references. The lookAt
+  // aims +Z; Xbot's forward needed this correction empirically.
+  batsman.rotateY(Math.PI / 2);
   batsman.lookAt(THROWER_POS.x, 0, THROWER_POS.z);
   scene.add(batsman);
   const batsmanMixer = new THREE.AnimationMixer(batsman);

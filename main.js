@@ -368,12 +368,11 @@ function init() {
   // Slip-drill staging: the angled bat the throw deflects off
   drillBat = createBat(scene);
 
-  // Phase 2: the kneeling batsman and thrower characters (async — the
-  // drill theatre is already deterministic, they layer onto it)
-  createCharacters(scene).then((c) => {
-    characters = c;
-    if (debugMode) console.log("[chars] loaded");
-  }).catch((e) => console.error("[chars] load failed", e));
+  // Phase 2 characters: REMOVED at user direction — the X-Bot mannequins
+  // read as robots, not cricketers, and realistic sourcing is shelved.
+  // The module + assets remain in the repo if the work resumes; the
+  // floating bat carries the drill theatre as before.
+  characters = null;
 
   // Ball
   ball = new THREE.Group();
