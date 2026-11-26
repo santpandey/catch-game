@@ -24,6 +24,7 @@ import {
   legAPosition,
   createBat,
 } from "./src/drill.js";
+import { createCharacters } from "./src/characters.js";
 
 // --- URL params ---
 const urlParams = new URLSearchParams(window.location.search);
@@ -52,6 +53,7 @@ let drillBat = null;
 // phase:  "ready" | "flight" | "result" (timers in game-time seconds)
 let screen = "title";
 let phase = "ready";
+let characters = null;
 let phaseT = 0;
 let hiddenPaused = false; // tab hidden
 let userPaused = false; // player toggle (P / Esc / pause button)
@@ -365,6 +367,13 @@ function init() {
 
   // Slip-drill staging: the angled bat the throw deflects off
   drillBat = createBat(scene);
+
+  // Phase 2: the kneeling batsman and thrower characters (async — the
+  // drill theatre is already deterministic, they layer onto it)
+  createCharacters(scene).then((c) => {
+    characters = c;
+    if (debugMode) console.log("[chars] loaded");
+  }).catch((e) => console.error("[chars] load failed", e));
 
   // Ball
   ball = new THREE.Group();
@@ -730,7 +739,11 @@ let readyTarget = 1.0; // randomized 0.7-1.4 s per round
 function setPhase(next) {
   phase = next;
   phaseT = 0;
-  if (next === "ready") readyTarget = 0.7 + Math.random() * 0.7;
+  if (next === "ready") {
+    readyTarget = 0.7 + Math.random() * 0.7;
+    if (characters) characters.startWindup(readyTarget);
+  }
+  if (next === "flight" && characters) characters.settle();
 }
 
 // Deliveries land low and central in the visible window (margins keep the
@@ -1076,6 +1089,7 @@ function animate() {
 
   // Bat contact-recoil animation
   if (drillBat) drillBat.update(deltaTime);
+  if (characters) characters.update(deltaTime);
 
   // Update the hands (curl timeline, catch give) on every frame
   if (hands) {

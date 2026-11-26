@@ -32,3 +32,18 @@ launched. Stop any dev/preview servers you start when finished.
 - `?shot=title` — stay on title / attract mode
 - `?shot=promo` — attract scene with all DOM UI hidden (store screenshots)
 - `node tools/capture-reel.mjs <outdir> <seconds> [catchesJump] [errorRate] [overlays.json]` — record portrait (1080x1920) gameplay video for social reels; scripted autopilot drives catches (errorRate ~0.45 produces natural drops), overlays.json adds timed text. Needs dev server (CAPTURE_PORT env, default 5173). Convert webm→mp4: `ffmpeg -i x.webm -ss 2.6 -c:v libx264 -crf 20 -preset slow -pix_fmt yuv420p -movflags +faststart -an out.mp4`
+
+## Catch/drill tuning reference (post thumb-saga state)
+
+- Catch detection: planar distance at the hand plane, radius 0.19, tight
+  z-window [HANDS_Z - 0.25, HANDS_Z + 0.4]. The one-sided z-gate was the
+  phantom-catch root cause — never widen it without a lower bound.
+- Ball visual scale 0.75 (physics body separate, unchanged).
+- Ball anchor in cup: ANCHOR_PALM 0.08, ANCHOR_UP 0.025 — deep smothered catch.
+- HAND_SCALE 1.3, CUP_YAW 30 deg, thumb pose via baked local quaternions
+  (direction-targeted; thumbs parallel to index fingers, slight inward tilt).
+- Bat: horizontal, handle left; twist-hold recoil (16deg, holds 2.5s).
+- IMPORTANT verification lesson: in-page pose edits are overwritten by the
+  animation loop before screenshots render — only baked file changes can be
+  verified visually. Polling slower than frame rate aliases the fast ball —
+  instrument with requestAnimationFrame inside the page instead.

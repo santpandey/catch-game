@@ -1,0 +1,10 @@
+import { webkit } from 'playwright';
+const b = await webkit.launch();
+const p = await b.newPage({ viewport: { width: 800, height: 1200 } });
+p.on('console', m => { if (m.text().includes('[chars]') || m.text().includes('error')) console.log('PAGE:', m.text().slice(0, 150)); });
+p.on('pageerror', e => console.log('PAGEERROR:', String(e).slice(0, 200)));
+await p.goto('http://localhost:5180/?shot&debug', { waitUntil: 'domcontentloaded' });
+await p.waitForFunction('window.__debug !== undefined', { timeout: 15000 });
+await new Promise(r => setTimeout(r, 6000));
+await p.screenshot({ path: '/tmp/chars-1.png' });
+await b.close();

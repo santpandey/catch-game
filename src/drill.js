@@ -12,7 +12,9 @@ import * as THREE from "three";
 // (the pitch runs z +5 to -25, centered x=0): the bowler's line. The throw
 // angles slightly inward off the pitch line as it travels to the bat —
 // the "little inclined" throw of the drill.
-export const THROWER_POS = new THREE.Vector3(0, 1.6, -26.5);
+// y raised 1.6 -> 2.35 to match the forced-perspective thrower's release
+// hand — the ball must visibly leave the hand, and leg A re-arcs automatically.
+export const THROWER_POS = new THREE.Vector3(0, 2.35, -26.5);
 // Bat-ball contact point — kneeling at the pitch's left border (edge x=-1.1),
 // depth unchanged so the validated leg-B feel is preserved.
 export const BAT_CONTACT = new THREE.Vector3(-1.1, 0.62, -0.7);

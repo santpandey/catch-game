@@ -1,0 +1,10 @@
+import { webkit } from 'playwright';
+const variant = process.argv[2] || 'base';
+const b = await webkit.launch();
+const p = await b.newPage({ viewport: { width: 800, height: 1200 } });
+await p.goto('http://localhost:5180/?shot&debug', { waitUntil: 'domcontentloaded' });
+await p.waitForFunction('window.__debug !== undefined', { timeout: 15000 });
+await new Promise(r => setTimeout(r, 2000));
+await p.screenshot({ path: '/tmp/thumb-' + variant + '.png', clip: { x: 100, y: 550, width: 600, height: 650 } });
+await b.close();
+console.log('captured', variant);
