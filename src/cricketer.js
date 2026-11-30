@@ -19,14 +19,30 @@ function mat(color, roughness = 0.85) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
 }
 
-// Capsule limb segment: origin at the joint, extends DOWN local -Y by len.
-// The joint pivot sits at the segment's top so rotations read naturally.
-function limb(len, radius, material, taper = 0.82) {
+// Tapered limb segment: origin at the joint, extends DOWN local -Y by len.
+// Lathe-turned profile — wide at the joint, easing through a muscle bulge
+// and narrowing toward the far joint, with rounded ends — the tapering that
+// reads as flesh rather than tubing. A coverage sphere caps the pivot so
+// the joint never pinches open when the limb bends.
+function limb(len, rTop, rBottom, material, bulge = 1.12) {
   const g = new THREE.Group();
-  const geo = new THREE.CapsuleGeometry(radius, len, 6, 12);
-  const mesh = new THREE.Mesh(geo, material);
-  mesh.position.y = -len / 2;
+  const pts = [];
+  const N = 10;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N; // 0 at joint, 1 at far end
+    // radius profile: joint cap round-over, muscle bulge in the upper
+    // third, then a tapering run to the far joint's rounded cap
+    const base = rTop + (rBottom - rTop) * t;
+    const muscle = 1 + (bulge - 1) * Math.sin(Math.min(t * 1.6, 1) * Math.PI);
+    const capIn = Math.min(t / 0.18, 1);
+    const capOut = Math.min((1 - t) / 0.18, 1);
+    const cap = Math.sin((Math.min(capIn, capOut) * Math.PI) / 2);
+    pts.push(new THREE.Vector2(Math.max(base * muscle * cap, 0.001), -len * t));
+  }
+  const mesh = new THREE.Mesh(new THREE.LatheGeometry(pts, 12), material);
   g.add(mesh);
+  const joint = new THREE.Mesh(new THREE.SphereGeometry(rTop * 0.98, 12, 10), material);
+  g.add(joint);
   return g;
 }
 
@@ -108,13 +124,14 @@ export function createCricketer(scene) {
     shoulder.position.set(0.17 * s, 0.36, 0);
     chest.add(shoulder);
     // Shirt sleeve upper arm
-    const upper = limb(0.26, 0.058, shirt);
+    const upper = limb(0.26, 0.06, 0.048, shirt);
     shoulder.add(upper);
     const elbow = new THREE.Group();
     elbow.position.y = -0.29;
     upper.add(elbow);
+    elbow.add(new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 10), shirt));
     // Forearm: skin below the sleeve line
-    const fore = limb(0.25, 0.047, skin);
+    const fore = limb(0.25, 0.048, 0.036, skin, 1.18);
     elbow.add(fore);
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), skin);
     hand.position.y = -0.28;
@@ -130,12 +147,13 @@ export function createCricketer(scene) {
     const hip = new THREE.Group();
     hip.position.set(0.088 * side, -0.02, 0);
     hips.add(hip);
-    const thigh = limb(0.4, 0.068, trousers);
+    const thigh = limb(0.4, 0.075, 0.052, trousers, 1.15);
     hip.add(thigh);
     const knee = new THREE.Group();
     knee.position.y = -0.44;
     thigh.add(knee);
-    const shin = limb(0.4, 0.052, trousers);
+    knee.add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), trousers));
+    const shin = limb(0.4, 0.055, 0.035, trousers, 1.22);
     knee.add(shin);
     // Boot: rounded toe-forward form + sole
     const boot = new THREE.Group();
@@ -184,21 +202,21 @@ export function createCricketer(scene) {
     },
     windup: {
       chestY: -0.35, chestX: -0.04,
-      sRx: 1.7, sRz: -0.25, eRx: 0.95, // right arm drawn back-up, elbow cocked
+      sRx: 1.85, sRz: -0.2, eRx: 1.15, // arm cocked high behind the shoulder
       sLx: -0.75, sLz: 0.55, eLx: 0.5, // left arm raised toward target
       hLx: -0.12, hRx: 0.1, kL: 0.14, kR: 0.1,
       neckX: -0.05,
     },
     release: {
       chestY: 0.3, chestX: 0.22,
-      sRx: -2.05, sRz: -0.3, eRx: 0.1, // arm whipped forward-up, near extension
+      sRx: -2.75, sRz: -0.12, eRx: 0.06, // over-the-shoulder: arm brushing past the ear, near-vertical
       sLx: 0.3, sLz: 0.2, eLx: 0.7,
       hLx: -0.28, hRx: 0.2, kL: 0.3, kR: 0.16,
       neckX: 0.1,
     },
     follow: {
       chestY: 0.15, chestX: 0.3,
-      sRx: -0.45, sRz: 0.45, eRx: 0.35, // arm swept down across the body
+      sRx: -1.15, sRz: 0.5, eRx: 0.4, // bowling follow-through down across the body
       sLx: -0.1, sLz: 0.15, eLx: 0.35,
       hLx: -0.2, hRx: 0.14, kL: 0.22, kR: 0.12,
       neckX: 0.08,
