@@ -195,28 +195,29 @@ export function createAudio() {
     cleanupOn(osc, [og]);
   }
 
-  function playBatContact() {
+  function playPitchBounce() {
     if (!ready()) return;
     const t = ctx.currentTime + 0.005;
 
-    // Willow knock: a resonant low-mid "tock". Real bat cracks are dominated
-    // by the blade's first vibration mode (~700-900 Hz) with a very fast decay.
+    // Ball pitching on turf: a dull low thud — no resonance, just a soft
+    // low-frequency burst with a fast decay. Much quieter than a bat knock:
+    // the pitch absorbs almost everything.
     const osc = ctx.createOscillator();
-    osc.type = "triangle";
-    osc.frequency.setValueAtTime(820, t);
-    osc.frequency.exponentialRampToValueAtTime(520, t + 0.09);
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(170, t);
+    osc.frequency.exponentialRampToValueAtTime(95, t + 0.07);
     const og = ctx.createGain();
-    env(og.gain, t, 0.001, 0.75, 0.1);
+    env(og.gain, t, 0.001, 0.4, 0.07);
     osc.connect(og);
     og.connect(master);
     osc.start(t);
-    osc.stop(t + 0.14);
+    osc.stop(t + 0.1);
     cleanupOn(osc, [og]);
 
-    // Hard attack transient: short high-band noise snap.
-    const bp = filter("bandpass", 2800, 1.2);
+    // Soft surface scruff: short low-band noise, kept well back.
+    const bp = filter("bandpass", 700, 0.9);
     const g = ctx.createGain();
-    env(g.gain, t, 0.001, 0.5, 0.03);
+    env(g.gain, t, 0.001, 0.22, 0.035);
     const src = noise(t, 0.04, [bp, g]);
     src.connect(bp);
     bp.connect(g);
@@ -459,7 +460,7 @@ export function createAudio() {
     isMuted: () => muted,
     setAmbience,
     playRelease: safe(playRelease),
-    playBatContact: safe(playBatContact),
+    playPitchBounce: safe(playPitchBounce),
     playCatch: safe(playCatch),
     playCheer: safe(playCheer),
     playDrop: safe(playDrop),

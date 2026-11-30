@@ -19,7 +19,7 @@ import {
 } from "./src/delivery.js";
 import {
   THROWER_POS,
-  DEFLECT_POINT,
+  BOUNCE_POINT,
   LEG_A_TIME,
   legAPosition,
 } from "./src/drill.js";
@@ -764,7 +764,7 @@ function releaseBall() {
     difficulty,
     pace: paceLevel,
     window: deliveryZone(),
-    start: { x: DEFLECT_POINT.x, y: DEFLECT_POINT.y, z: DEFLECT_POINT.z },
+    start: { x: BOUNCE_POINT.x, y: BOUNCE_POINT.y, z: BOUNCE_POINT.z },
   });
   delivery.leg = "A";
   delivery.legT = 0;
@@ -782,8 +782,8 @@ function releaseBall() {
   // Seam upright along the throw line for the theatre leg; re-oriented at
   // the handoff to the deflection direction.
   const throwDir = Math.atan2(
-    DEFLECT_POINT.x - THROWER_POS.x,
-    DEFLECT_POINT.z - THROWER_POS.z,
+    BOUNCE_POINT.x - THROWER_POS.x,
+    BOUNCE_POINT.z - THROWER_POS.z,
   );
   seamBaseEuler.set(0, throwDir, 0);
   seamBaseQuat.setFromEuler(seamBaseEuler);
@@ -807,14 +807,14 @@ function releaseBall() {
   if (hands) hands.reset();
 }
 
-// Swerve handoff: the scripted throw reaches the deflection point and the
-// ball is re-launched with the deflection plan's real physics — late movement
-// the eye reads as a swinging ball. From here on the round is exactly
-// the classic catch problem on a shorter, diagonal leg.
+// Bounce handoff: the scripted throw pitches on the surface and the ball is
+// re-launched with the deflection plan's real physics — seam deviation off
+// the pitch, the most natural direction change in cricket. From here on the
+// round is exactly the classic catch problem on a shorter, diagonal leg.
 function launchLegB() {
   delivery.leg = "B";
 
-  ballBody.position.set(DEFLECT_POINT.x, DEFLECT_POINT.y, DEFLECT_POINT.z);
+  ballBody.position.set(BOUNCE_POINT.x, BOUNCE_POINT.y, BOUNCE_POINT.z);
   ballBody.velocity.set(
     delivery.velocity.x,
     delivery.velocity.y,
@@ -835,6 +835,7 @@ function launchLegB() {
   seamBaseQuat.setFromEuler(seamBaseEuler);
   seamSpinAngle = 0;
 
+  if (screen === "play") audio.playPitchBounce();
 }
 
 function onCatch() {
