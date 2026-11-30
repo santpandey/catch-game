@@ -17,13 +17,6 @@ import {
   HANDS_Z,
   BALL_MASS,
 } from "./src/delivery.js";
-import {
-  THROWER_POS,
-  BOUNCE_POINT,
-  LEG_A_TIME,
-  legAPosition,
-} from "./src/drill.js";
-import { createCharacters } from "./src/characters.js";
 
 // --- URL params ---
 const urlParams = new URLSearchParams(window.location.search);
@@ -51,7 +44,6 @@ let floodlights = null;
 // phase:  "ready" | "flight" | "result" (timers in game-time seconds)
 let screen = "title";
 let phase = "ready";
-let characters = null;
 let phaseT = 0;
 let hiddenPaused = false; // tab hidden
 let userPaused = false; // player toggle (P / Esc / pause button)
@@ -331,7 +323,6 @@ function init() {
     if (
       phase === "flight" &&
       delivery &&
-      delivery.leg === "B" &&
       delivery.swingType !== "none" &&
       ballBody.position.z > delivery.swingStartZ
     ) {
@@ -363,13 +354,7 @@ function init() {
   // Feel effects: trail, burst, shake
   effects = createEffects(scene, camera);
 
-  // Slip-drill staging: the angled bat the throw deflects off
 
-  // Phase 2 characters: REMOVED at user direction — the X-Bot mannequins
-  // read as robots, not cricketers, and realistic sourcing is shelved.
-  // The module + assets remain in the repo if the work resumes; the
-  // floating bat carries the drill theatre as before.
-  characters = null;
 
   // Ball
   ball = new THREE.Group();
@@ -737,9 +722,7 @@ function setPhase(next) {
   phaseT = 0;
   if (next === "ready") {
     readyTarget = 0.7 + Math.random() * 0.7;
-    if (characters) characters.startWindup(readyTarget);
   }
-  if (next === "flight" && characters) characters.settle();
 }
 
 // Deliveries land low and central in the visible window (margins keep the
@@ -757,41 +740,46 @@ function deliveryZone() {
 }
 
 function releaseBall() {
-  // Leg B is planned first: the deflection's physics must exist before the
-  // theatre begins so the handoff frame is a pure velocity swap. Leg A is
-  // scripted — fixed-duration straight thrower→bat flight, no physics.
-  delivery = planDelivery({
-    difficulty,
-    pace: paceLevel,
-    window: deliveryZone(),
-    start: { x: BOUNCE_POINT.x, y: BOUNCE_POINT.y, z: BOUNCE_POINT.z },
-  });
-  delivery.leg = "A";
-  delivery.legT = 0;
+  // One continuous physical delivery, thrower to hands — the classic game.
+  // The planner solves velocity + swing forces so the ball crosses inside
+  // the catching window; nothing is scripted, nothing teleports.
+  delivery = planDelivery({ difficulty, pace: paceLevel, window: deliveryZone() });
   isBallCaught = false;
 
-  // Park the physics body at the thrower, asleep — leg A drives the mesh
-  // directly and the body only wakes at the bat-contact handoff.
-  ballBody.position.set(THROWER_POS.x, THROWER_POS.y, THROWER_POS.z);
-  ballBody.velocity.set(0, 0, 0);
-  ballBody.angularVelocity.set(0, 0, 0);
-  ballBody.sleep();
-  ball.visible = true;
-  ball.position.copy(THROWER_POS);
-
-  // Seam upright along the throw line for the theatre leg; re-oriented at
-  // the handoff to the deflection direction.
-  const throwDir = Math.atan2(
-    BOUNCE_POINT.x - THROWER_POS.x,
-    BOUNCE_POINT.z - THROWER_POS.z,
+  ballBody.position.set(
+    delivery.start.x,
+    delivery.start.y,
+    delivery.start.z,
   );
-  seamBaseEuler.set(0, throwDir, 0);
+  ballBody.velocity.set(
+    delivery.velocity.x,
+    delivery.velocity.y,
+    delivery.velocity.z,
+  );
+  // Physics tumble is irrelevant to gameplay — the seam is driven
+  // procedurally, so keep the body's spin at zero.
+  ballBody.angularVelocity.set(0, 0, 0);
+  ballBody.wakeUp();
+  ball.visible = true;
+  ball.position.copy(ballBody.position);
+
+  // Seam upright, yawed to the horizontal release direction; swinging
+  // deliveries tilt the seam a touch towards the swing side (outswinger /
+  // inswinger seam position). Fixed for the whole flight — the gyroscopic
+  // stability of the seam is exactly what the visual is modelling.
+  const v = delivery.velocity;
+  const releaseYaw = Math.atan2(v.x, v.z);
+  const tilt =
+    delivery.swingType === "none"
+      ? 0
+      : Math.sign(delivery.swingForceX || 1) * SEAM_SWING_TILT;
+  seamBaseEuler.set(0, releaseYaw + tilt, 0);
   seamBaseQuat.setFromEuler(seamBaseEuler);
   seamSpinAngle = 0;
   ball.quaternion.copy(seamBaseQuat);
 
   // Release flash at the thrower's hand
-  releaseFlash.position.copy(THROWER_POS);
+  releaseFlash.position.copy(ballBody.position);
   releaseFlash.material.opacity = 0.9;
 
   if (screen === "play") audio.playRelease();
@@ -805,37 +793,6 @@ function releaseBall() {
 
   // Reset hands to open pose for the new round
   if (hands) hands.reset();
-}
-
-// Bounce handoff: the scripted throw pitches on the surface and the ball is
-// re-launched with the deflection plan's real physics — seam deviation off
-// the pitch, the most natural direction change in cricket. From here on the
-// round is exactly the classic catch problem on a shorter, diagonal leg.
-function launchLegB() {
-  delivery.leg = "B";
-
-  ballBody.position.set(BOUNCE_POINT.x, BOUNCE_POINT.y, BOUNCE_POINT.z);
-  ballBody.velocity.set(
-    delivery.velocity.x,
-    delivery.velocity.y,
-    delivery.velocity.z,
-  );
-  ballBody.angularVelocity.set(0, 0, 0);
-  ballBody.wakeUp();
-
-  // Seam upright, yawed to the deflection direction; swinging deliveries
-  // tilt the seam a touch towards the swing side.
-  const v = delivery.velocity;
-  const releaseYaw = Math.atan2(v.x, v.z);
-  const tilt =
-    delivery.swingType === "none"
-      ? 0
-      : Math.sign(delivery.swingForceX || 1) * SEAM_SWING_TILT;
-  seamBaseEuler.set(0, releaseYaw + tilt, 0);
-  seamBaseQuat.setFromEuler(seamBaseEuler);
-  seamSpinAngle = 0;
-
-  if (screen === "play") audio.playPitchBounce();
 }
 
 function onCatch() {
@@ -998,24 +955,9 @@ function animate() {
         releaseBall();
       }
     } else if (phase === "flight") {
-      // Leg A: scripted theatre flight thrower→bat. The physics body stays
-      // asleep; at the fixed arrival frame the ball is re-launched (leg B).
-      if (delivery && delivery.leg === "A" && !isBallCaught) {
-        delivery.legT += deltaTime;
-        const t = Math.min(delivery.legT / LEG_A_TIME, 1);
-        legAPosition(t, ball.position);
-        seamSpinAngle += SEAM_SPIN_RATE * deltaTime;
-        ball.quaternion
-          .copy(seamBaseQuat)
-          .multiply(seamSpinQuat.setFromAxisAngle(X_AXIS, seamSpinAngle));
-        if (delivery.legT >= LEG_A_TIME) {
-          launchLegB();
-        }
-      }
-
       world.step(1 / 60, deltaTime, 3);
 
-      if (!isBallCaught && delivery && delivery.leg === "B") {
+      if (!isBallCaught && delivery) {
         ball.position.copy(ballBody.position);
         // Backspin around the seam normal — the ring rotates within its own
         // vertical plane, so the seam reads upright the whole way down.
@@ -1033,7 +975,7 @@ function animate() {
         playerHands.position.lerp(autoTarget, Math.min(1, deltaTime * 4));
       }
 
-      if (playerHands && !isBallCaught && delivery && delivery.leg === "B") {
+      if (playerHands && !isBallCaught && delivery) {
         // Planar distance at the hand plane — the z component inflated the
         // old spherical test into catches that visibly missed the hands.
         // Radius matches the visual span of the scaled-down pair.
@@ -1080,7 +1022,6 @@ function animate() {
   }
 
   // Bat contact-recoil animation
-  if (characters) characters.update(deltaTime);
 
   // Update the hands (curl timeline, catch give) on every frame
   if (hands) {
