@@ -177,29 +177,29 @@ export function createCricketer(scene) {
   const POSE = {
     idle: {
       chestY: 0, chestX: 0,
-      sRx: 0.12, sRz: -0.12, eRx: -0.42,
-      sLx: 0.1, sLz: 0.12, eLx: -0.4,
+      sRx: 0.12, sRz: -0.12, eRx: 0.35,
+      sLx: 0.1, sLz: 0.12, eLx: 0.33,
       hLx: -0.03, hRx: 0.03, kL: 0.05, kR: 0.05,
       neckX: 0,
     },
     windup: {
-      chestY: -0.35, chestX: 0.06,
-      sRx: -2.1, sRz: -0.35, eRx: -1.1, // right arm high and back
-      sLx: 0.75, sLz: 0.55, eLx: -0.5, // left arm raised toward target
+      chestY: -0.35, chestX: -0.04,
+      sRx: 1.7, sRz: -0.25, eRx: 0.95, // right arm drawn back-up, elbow cocked
+      sLx: -0.75, sLz: 0.55, eLx: 0.5, // left arm raised toward target
       hLx: -0.12, hRx: 0.1, kL: 0.14, kR: 0.1,
       neckX: -0.05,
     },
     release: {
       chestY: 0.3, chestX: 0.22,
-      sRx: 1.55, sRz: -0.38, eRx: -0.12, // right arm whipped forward-up, angled toward center
-      sLx: -0.3, sLz: 0.2, eLx: -0.7,
+      sRx: -2.05, sRz: -0.3, eRx: 0.1, // arm whipped forward-up, near extension
+      sLx: 0.3, sLz: 0.2, eLx: 0.7,
       hLx: -0.28, hRx: 0.2, kL: 0.3, kR: 0.16,
       neckX: 0.1,
     },
     follow: {
       chestY: 0.15, chestX: 0.3,
-      sRx: 0.9, sRz: 0.5, eRx: -0.4, // arm sweeps low across the body
-      sLx: 0.1, sLz: 0.15, eLx: -0.35,
+      sRx: -0.45, sRz: 0.45, eRx: 0.35, // arm swept down across the body
+      sLx: -0.1, sLz: 0.15, eLx: 0.35,
       hLx: -0.2, hRx: 0.14, kL: 0.22, kR: 0.12,
       neckX: 0.08,
     },
@@ -244,13 +244,24 @@ export function createCricketer(scene) {
 
   applyPose(POSE.idle);
 
+  // The ball must leave the hand: compute where the throwing hand is at the
+  // exact release frame (release-end = prop-hide frame = ball-spawn frame)
+  // by posing, measuring, and restoring. Deterministic — poses are fixed
+  // keyframes — so this never drifts from what the animation actually does.
+  applyPose(POSE.release);
+  root.updateMatrixWorld(true);
+  const releasePoint = new THREE.Vector3();
+  armR.hand.getWorldPosition(releasePoint);
+  applyPose(POSE.idle);
+
   return {
     group: root,
+    releasePoint,
     get phase() { return phase; },
     // Called when the ready intermission begins: stretch the windup across
     // it so the release frame lands exactly when the ball spawns.
     startThrow(availableTime) {
-      windupDur = Math.max(0.45, availableTime - RELEASE_DUR - 0.05);
+      windupDur = Math.max(0.45, availableTime - RELEASE_DUR);
       phase = "windup";
       t = 0;
     },

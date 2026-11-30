@@ -754,7 +754,15 @@ function releaseBall() {
   // One continuous physical delivery, thrower to hands — the classic game.
   // The planner solves velocity + swing forces so the ball crosses inside
   // the catching window; nothing is scripted, nothing teleports.
-  delivery = planDelivery({ difficulty, pace: paceLevel, window: deliveryZone() });
+  delivery = planDelivery({
+    difficulty,
+    pace: paceLevel,
+    window: deliveryZone(),
+    // The delivery starts where the thrower's hand is at the release frame —
+    // the ball literally leaves his hand. The planner re-solves velocity and
+    // swing for the angled start, so the arrival window is unchanged.
+    start: cricketer ? cricketer.releasePoint : undefined,
+  });
   isBallCaught = false;
 
   ballBody.position.set(
