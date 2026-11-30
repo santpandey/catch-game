@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import * as SkeletonUtils from "three/examples/jsm/utils/SkeletonUtils.js";
-import { THROWER_POS, BAT_CONTACT } from "./drill.js";
+import { THROWER_POS, DEFLECT_POINT } from "./drill.js";
 
 // Phase 2 characters: the kneeling batsman and the thrower as rigged,
 // animated humans replacing the floating-bat abstraction.
@@ -78,7 +78,7 @@ export async function createCharacters(scene) {
   // dies. The eye cannot measure scale across that depth, so the thrower
   // is oversized for readability — standard game cheat.
   thrower.scale.setScalar(2.4);
-  thrower.lookAt(BAT_CONTACT.x, 0, BAT_CONTACT.z);
+  thrower.lookAt(DEFLECT_POINT.x, 0, DEFLECT_POINT.z);
   scene.add(thrower);
   const throwerMixer = new THREE.AnimationMixer(thrower);
   const idleAction = throwerMixer.clipAction(idleClip);
@@ -87,7 +87,7 @@ export async function createCharacters(scene) {
 
   // --- Batsman: kneeling at the pitch's left border, facing the thrower ---
   const batsman = SkeletonUtils.clone(soldierG.scene);
-  batsman.position.set(BAT_CONTACT.x - 0.45, 0, BAT_CONTACT.z + 0.7);
+  batsman.position.set(DEFLECT_POINT.x - 0.45, 0, DEFLECT_POINT.z + 0.7);
   batsman.scale.setScalar(1.15); // slight boost — he reads small at 6m too
   // Faces the feeder down-pitch: the drill's coach kneels facing the
   // incoming throw to deflect-cut, per coaching references. The lookAt

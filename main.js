@@ -19,10 +19,9 @@ import {
 } from "./src/delivery.js";
 import {
   THROWER_POS,
-  BAT_CONTACT,
+  DEFLECT_POINT,
   LEG_A_TIME,
   legAPosition,
-  createBat,
 } from "./src/drill.js";
 import { createCharacters } from "./src/characters.js";
 
@@ -46,7 +45,6 @@ let scene,
   releaseFlash;
 let stadium = null;
 let floodlights = null;
-let drillBat = null;
 
 // Game state
 // screen: "title" | "flyin" | "play" | "gameover"
@@ -366,7 +364,6 @@ function init() {
   effects = createEffects(scene, camera);
 
   // Slip-drill staging: the angled bat the throw deflects off
-  drillBat = createBat(scene);
 
   // Phase 2 characters: REMOVED at user direction — the X-Bot mannequins
   // read as robots, not cricketers, and realistic sourcing is shelved.
@@ -535,9 +532,6 @@ function init() {
       },
       get delivery() {
         return delivery;
-      },
-      get bat() {
-        return drillBat;
       },
       get state() {
         return { screen, phase, score, lives, streak, catches, difficulty, paceLevel };
@@ -770,7 +764,7 @@ function releaseBall() {
     difficulty,
     pace: paceLevel,
     window: deliveryZone(),
-    start: { x: BAT_CONTACT.x, y: BAT_CONTACT.y, z: BAT_CONTACT.z },
+    start: { x: DEFLECT_POINT.x, y: DEFLECT_POINT.y, z: DEFLECT_POINT.z },
   });
   delivery.leg = "A";
   delivery.legT = 0;
@@ -788,8 +782,8 @@ function releaseBall() {
   // Seam upright along the throw line for the theatre leg; re-oriented at
   // the handoff to the deflection direction.
   const throwDir = Math.atan2(
-    BAT_CONTACT.x - THROWER_POS.x,
-    BAT_CONTACT.z - THROWER_POS.z,
+    DEFLECT_POINT.x - THROWER_POS.x,
+    DEFLECT_POINT.z - THROWER_POS.z,
   );
   seamBaseEuler.set(0, throwDir, 0);
   seamBaseQuat.setFromEuler(seamBaseEuler);
@@ -813,14 +807,14 @@ function releaseBall() {
   if (hands) hands.reset();
 }
 
-// Bat-contact handoff: the scripted throw arrives at the face, the ball is
-// re-launched with the deflection plan's real physics, and the contact is
-// sold with flash + knock + bat recoil. From here on the round is exactly
+// Swerve handoff: the scripted throw reaches the deflection point and the
+// ball is re-launched with the deflection plan's real physics — late movement
+// the eye reads as a swinging ball. From here on the round is exactly
 // the classic catch problem on a shorter, diagonal leg.
 function launchLegB() {
   delivery.leg = "B";
 
-  ballBody.position.set(BAT_CONTACT.x, BAT_CONTACT.y, BAT_CONTACT.z);
+  ballBody.position.set(DEFLECT_POINT.x, DEFLECT_POINT.y, DEFLECT_POINT.z);
   ballBody.velocity.set(
     delivery.velocity.x,
     delivery.velocity.y,
@@ -841,11 +835,6 @@ function launchLegB() {
   seamBaseQuat.setFromEuler(seamBaseEuler);
   seamSpinAngle = 0;
 
-  // Contact theatre — the illusion frame. Flash jumps to the bat face.
-  releaseFlash.position.copy(BAT_CONTACT);
-  releaseFlash.material.opacity = 0.9;
-  drillBat.hit();
-  if (screen === "play") audio.playBatContact();
 }
 
 function onCatch() {
@@ -1090,7 +1079,6 @@ function animate() {
   }
 
   // Bat contact-recoil animation
-  if (drillBat) drillBat.update(deltaTime);
   if (characters) characters.update(deltaTime);
 
   // Update the hands (curl timeline, catch give) on every frame
