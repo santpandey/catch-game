@@ -536,6 +536,9 @@ function init() {
       get delivery() {
         return delivery;
       },
+      get bat() {
+        return drillBat;
+      },
       get state() {
         return { screen, phase, score, lives, streak, catches, difficulty, paceLevel };
       },
