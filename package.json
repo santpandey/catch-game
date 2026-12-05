@@ -11,7 +11,7 @@
     "generate-icons": "node generate-icons.js",
     "generate-og": "node tools/generate-og-image.js",
     "generate-itch": "node tools/generate-itch-assets.js",
-    "package-itch": "npm run build && cd dist && zip -qr ../slip-catch.zip .",
+    "package-itch": "npm run build && cd dist && rm -f ../slip-catch.zip && zip -qr ../slip-catch.zip .",
     "capture-store": "node tools/capture-store-assets.js"
   },
   "devDependencies": {
