@@ -86,7 +86,7 @@ async function convertToWebP() {
     const infoOut = await sharp(inputPath)
       .extract({ left: 0, top: CROP_TOP, width: OUT_WIDTH, height: CROP_HEIGHT })
       .composite([{ input: Buffer.from(svg), top: 0, left: 0 }])
-      .webp({ quality: 80, effort: 6 })
+      .webp({ quality: 70, effort: 6 })
       .toFile(outputPath);
 
     const originalSize = fs.statSync(inputPath).size;

@@ -4,7 +4,7 @@ import handsLeftUrl from "./assets/hands/xr-hand-left.glb?url";
 import handsRightUrl from "./assets/hands/xr-hand-right.glb?url";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { createHands } from "./src/hands.js";
-import * as CANNON from "cannon-es";
+import { createBallBody } from "./src/ballistics.js";
 import { setupStadium } from "./src/stadium.js";
 import { setupFloodlights } from "./src/lights.js";
 import { createEffects } from "./src/effects.js";
@@ -16,7 +16,6 @@ import {
   catchZone,
   paceForCatches,
   HANDS_Z,
-  BALL_MASS,
 } from "./src/delivery.js";
 
 // --- URL params ---
@@ -28,7 +27,6 @@ const shotMode = urlParams.get("shot"); // null | "" | "title"
 let scene,
   camera,
   renderer,
-  world,
   playerHands,
   hands,
   ball,
@@ -66,7 +64,6 @@ try {
 let delivery = null;
 let cricketer = null;
 let isBallCaught = false;
-const swingForce = new CANNON.Vec3(0, 0, 0);
 
 // Hands window at the z = HANDS_Z plane (recomputed on resize)
 const handsWindow = { xMin: -1, xMax: 1, yMin: 0.2, yMax: 1.8 };
@@ -299,7 +296,10 @@ function init() {
   // Renderer
   renderer = new THREE.WebGLRenderer({
     canvas: document.querySelector("#bg"),
-    antialias: true,
+    // MSAA is the single largest rasterization cost — every pixel shades 4x
+    // samples — and it's wasted at retina density: at DPR 2+ the physical
+    // pixels are smaller than the aliasing it smooths. Skip it there.
+    antialias: window.devicePixelRatio < 2,
     powerPreference: "high-performance",
   });
   updateCameraFraming();
@@ -315,39 +315,6 @@ function init() {
   const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
   directionalLight.position.set(0, 10, 5);
   scene.add(directionalLight);
-
-  // Physics World
-  world = new CANNON.World({
-    gravity: new CANNON.Vec3(0, -9.82, 0),
-  });
-
-  // Swing force must be applied on every internal substep, not once per
-  // rendered frame
-  world.addEventListener("preStep", () => {
-    if (
-      phase === "flight" &&
-      delivery &&
-      delivery.swingType !== "none" &&
-      ballBody.position.z > delivery.swingStartZ
-    ) {
-      const dir =
-        delivery.swingType === "reverse" &&
-        ballBody.position.z >= delivery.reverseFlipZ
-          ? -1
-          : 1;
-      swingForce.set(delivery.swingForceX * dir, 0, 0);
-      ballBody.applyForce(swingForce);
-    }
-  });
-
-  // Ground
-  const groundBody = new CANNON.Body({
-    type: CANNON.Body.STATIC,
-    shape: new CANNON.Plane(),
-  });
-  groundBody.quaternion.setFromEuler(-Math.PI / 2, 0, 0);
-  groundBody.position.y = -1;
-  world.addBody(groundBody);
 
   // Stadium environment: sky dome, photo backdrop, outfield, pitch, stumps
   stadium = setupStadium(scene, renderer);
@@ -428,13 +395,9 @@ function init() {
   ball.add(seam);
   scene.add(ball);
 
-  ballBody = new CANNON.Body({
-    mass: BALL_MASS,
-    shape: new CANNON.Sphere(0.1),
-  });
-  // Planner assumes zero damping
-  ballBody.linearDamping = 0;
-  world.addBody(ballBody);
+  // Analytic ballistics — same integration the planner predicts with,
+  // replacing the cannon-es rigid body (see src/ballistics.js)
+  ballBody = createBallBody();
 
   // Small additive flash at the release point
   {
@@ -778,6 +741,7 @@ function releaseBall() {
   // Physics tumble is irrelevant to gameplay — the seam is driven
   // procedurally, so keep the body's spin at zero.
   ballBody.angularVelocity.set(0, 0, 0);
+  ballBody.setSwing(delivery);
   ballBody.wakeUp();
   ball.visible = true;
   ball.position.copy(ballBody.position);
@@ -976,7 +940,7 @@ function animate() {
         releaseBall();
       }
     } else if (phase === "flight") {
-      world.step(1 / 60, deltaTime, 3);
+      ballBody.step(deltaTime);
 
       if (!isBallCaught && delivery) {
         ball.position.copy(ballBody.position);

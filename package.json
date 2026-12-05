@@ -21,7 +21,6 @@
     "wrangler": "^4.164.0"
   },
   "dependencies": {
-    "cannon-es": "^0.20.0",
     "three": "^0.165.0"
   }
 }
