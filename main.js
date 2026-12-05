@@ -8,7 +8,6 @@ import { createBallBody } from "./src/ballistics.js";
 import { setupStadium } from "./src/stadium.js";
 import { setupFloodlights } from "./src/lights.js";
 import { createEffects } from "./src/effects.js";
-import { createCricketer } from "./src/cricketer.js";
 import { createUI } from "./src/ui.js";
 import { createAudio } from "./src/audio.js";
 import {
@@ -62,7 +61,6 @@ try {
   best = parseInt(localStorage.getItem("slipcatch.best"), 10) || 0;
 } catch (e) {}
 let delivery = null;
-let cricketer = null;
 let isBallCaught = false;
 
 // Hands window at the z = HANDS_Z plane (recomputed on resize)
@@ -288,7 +286,6 @@ function init() {
     0.01,
     1000,
   );
-  cricketer = createCricketer(scene);
 
   camera.position.copy(PLAY_POS);
   camera.quaternion.copy(PLAY_QUAT);
@@ -487,9 +484,6 @@ function init() {
       },
       get state() {
         return { screen, phase, score, lives, streak, catches, difficulty, paceLevel };
-      },
-      get cricketer() {
-        return cricketer;
       },
       // Test hook: jump to a catch count (recomputes difficulty + pace)
       setCatches(n) {
@@ -692,10 +686,6 @@ function setPhase(next) {
   phaseT = 0;
   if (next === "ready") {
     readyTarget = 0.7 + Math.random() * 0.7;
-    // The thrower's windup stretches across the randomized intermission so
-    // his release frame lands exactly when the ball spawns — anticipation
-    // variance survives, sync is by construction.
-    if (cricketer) cricketer.startThrow(readyTarget);
   }
 }
 
@@ -721,10 +711,6 @@ function releaseBall() {
     difficulty,
     pace: paceLevel,
     window: deliveryZone(),
-    // The delivery starts where the thrower's hand is at the release frame —
-    // the ball literally leaves his hand. The planner re-solves velocity and
-    // swing for the angled start, so the arrival window is unchanged.
-    start: cricketer ? cricketer.releasePoint : undefined,
   });
   isBallCaught = false;
 
@@ -899,7 +885,6 @@ function animate() {
   gameElapsed += deltaTime;
 
   if (!paused) {
-    if (cricketer) cricketer.update(deltaTime);
 
   phaseT += deltaTime;
 
