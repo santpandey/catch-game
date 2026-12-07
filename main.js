@@ -300,9 +300,8 @@ function init() {
     powerPreference: "high-performance",
   });
   updateCameraFraming();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  // Cap DPR: bloom buffers scale with pixel ratio, full DPR freezes hi-DPI screens
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  // Initial size+pixel ratio through the adaptive ladder (starts at the cap)
+  applyDpr();
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
 
@@ -424,10 +423,15 @@ function init() {
   }
 
   // Player Hands (WebXR generic-hand model, MIT)
+  // Prefer boot-prefetched blob URLs (download started before the bundle
+  // arrived); vite-imported URLs are the dev/fallback path.
   const loader = new GLTFLoader();
+  const boot = window.__bootAssets || {};
+  const leftUrlP = boot.glbLeft || Promise.resolve(handsLeftUrl);
+  const rightUrlP = boot.glbRight || Promise.resolve(handsRightUrl);
   Promise.all([
-    loader.loadAsync(handsLeftUrl),
-    loader.loadAsync(handsRightUrl),
+    leftUrlP.then((u) => loader.loadAsync(u || handsLeftUrl)),
+    rightUrlP.then((u) => loader.loadAsync(u || handsRightUrl)),
   ])
     .then(([l, r]) => {
       console.log("Hand models loaded successfully.");
@@ -532,7 +536,7 @@ function updateCameraFraming() {
 
 function onWindowResize() {
   updateCameraFraming();
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  applyDpr();
   computeHandsWindow();
 }
 
@@ -852,6 +856,48 @@ let lastFrameTime = performance.now();
 const targetFPS = 60;
 const frameInterval = 1000 / targetFPS;
 
+// --- Adaptive resolution ---
+// Render-cost scaling for weak GPUs. The 60fps cap makes the interval
+// between accepted frames refresh-rate independent: healthy is ~16.7ms
+// whether the display is 60Hz or 120Hz. When the sustained median misses
+// budget, step the pixel ratio down the ladder; restore it when headroom
+// returns. Cooldowns prevent oscillation; tab-switch gaps are discarded.
+const DPR_CAP = Math.min(window.devicePixelRatio || 1, 2);
+const DPR_LADDER = [DPR_CAP, 1.5, 1.25, 1].filter(
+  (v, i, a) => v <= DPR_CAP && a.indexOf(v) === i,
+);
+let dprIndex = 0;
+const dprWindow = [];
+let dprCooldownUntil = 0;
+
+function applyDpr() {
+  renderer.setPixelRatio(DPR_LADDER[dprIndex]);
+  renderer.setSize(window.innerWidth, window.innerHeight);
+}
+
+function adaptResolution(frameDelta) {
+  if (frameDelta > 100) return; // tab-switch pause, not a slow frame
+  dprWindow.push(frameDelta);
+  if (dprWindow.length > 48) dprWindow.shift();
+  const now = performance.now();
+  if (now < dprCooldownUntil || dprWindow.length < 40) return;
+  const sorted = [...dprWindow].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)];
+  if (median > 19.5 && dprIndex < DPR_LADDER.length - 1) {
+    dprIndex++; // missing frames — cheaper pixels
+    applyDpr();
+    dprWindow.length = 0;
+    dprCooldownUntil = now + 4000;
+  } else if (median < 17.2 && dprIndex > 0) {
+    dprIndex--; // sustained headroom — restore sharpness
+    applyDpr();
+    dprWindow.length = 0;
+    dprCooldownUntil = now + 8000; // slower to upscale than downscale
+  }
+}
+
+let bootLoaderCleared = false;
+
 function animate() {
   requestAnimationFrame(animate);
 
@@ -864,7 +910,13 @@ function animate() {
   if (currentTime - lastFrameTime < frameInterval - 4) {
     return;
   }
+  adaptResolution(currentTime - lastFrameTime);
   lastFrameTime = currentTime;
+
+  if (!bootLoaderCleared) {
+    bootLoaderCleared = true;
+    document.getElementById("boot-loader")?.classList.add("done");
+  }
 
   // Single delta read per frame, capped to survive tab-switch gaps
   // (window.__timeScale is a test-only slow-motion knob, default 1)

@@ -25,11 +25,18 @@ export default defineConfig({
   assetsInclude: ["**/*.webp", "**/*.glb", "**/*.gltf"],
   // Optimize dependencies
   optimizeDeps: {
-    include: ["three", "cannon-es"],
+    include: ["three"],
   },
   // Server configuration
   server: {
     port: 5173,
     open: true, // Auto-open browser
+  },
+  // Preview serves production cache semantics for /assets so verification
+  // of caching behavior (boot prefetch dedup) matches Netlify/Cloudflare
+  preview: {
+    headers: {
+      "Cache-Control": "public, max-age=31536000, immutable",
+    },
   },
 });

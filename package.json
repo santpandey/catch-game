@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node tools/inject-preload.mjs",
     "preview": "vite preview",
     "convert-images": "node convert-to-webp.js",
     "generate-icons": "node generate-icons.js",

@@ -91,8 +91,13 @@ function createSkyDome() {
 // onBeforeCompile adds crowd shimmer (per-cell brightness flicker) and a
 // Mexican wave (uWaveU sweeps the arc, shifting the sample up slightly)
 function setupBackdrop(scene, renderer, crowdUniforms) {
+  // Prefer the boot-prefetched blob URL (parallel download started before
+  // the bundle arrived); the vite-imported URL is the dev/fallback path
+  const stadiumUrlP = window.__bootAssets?.stadium || Promise.resolve(stadiumImage);
+  stadiumUrlP.then((stadiumUrl) => {
+    if (!stadiumUrl) stadiumUrl = stadiumImage;
   new THREE.TextureLoader().load(
-    stadiumImage,
+    stadiumUrl,
     (texture) => {
       texture.colorSpace = THREE.SRGBColorSpace;
       // Cap anisotropy: 4 is visually identical to max for a backdrop, cheaper
@@ -182,6 +187,7 @@ function setupBackdrop(scene, renderer, crowdUniforms) {
       console.log("⚠️ Using fallback stadium background");
     },
   );
+  });
 }
 
 // --- Camera flashes: bright additive pinpricks in the stands ---

@@ -75,6 +75,15 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
+    <style>
+      #boot-loader{position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#0a1628;transition:opacity .35s}
+      #boot-loader.done{opacity:0;pointer-events:none}
+      #boot-loader .bl{display:flex;flex-direction:column;align-items:center;gap:14px}
+      #boot-loader .ball{width:18px;height:18px;border-radius:50%;background:#c62828;box-shadow:inset -3px -3px 6px rgba(0,0,0,.45);animation:blpulse 1s ease-in-out infinite}
+      #boot-loader .wm{font:600 15px/1 system-ui,sans-serif;letter-spacing:.28em;color:#c9a44a}
+      @keyframes blpulse{50%{transform:translateY(-10px) scale(1.08)}}
+    </style>
+    <div id="boot-loader"><div class="bl"><div class="ball"></div><div class="wm">SLIP CATCH</div></div></div>
     <canvas id="bg" aria-hidden="true"></canvas>
     <div id="ui"></div>
     <noscript>
