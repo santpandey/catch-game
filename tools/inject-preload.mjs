@@ -54,6 +54,6 @@ if (!tags.length) {
   console.log("no preload targets found — skipping");
   process.exit(0);
 }
-html = html.replace("</body>", `    ${tags.join("\n    ")}\n  </body>`);
+html = html.replace("<canvas", `    ${tags.join("\n    ")}\n    <canvas`);
 fs.writeFileSync(htmlPath, html);
 console.log(`injected ${tags.length} preload tags`);
