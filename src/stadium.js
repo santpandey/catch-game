@@ -96,8 +96,9 @@ function setupBackdrop(scene, renderer, crowdUniforms) {
   const stadiumUrlP = window.__bootAssets?.stadium || Promise.resolve(stadiumImage);
   stadiumUrlP.then((stadiumUrl) => {
     if (!stadiumUrl) stadiumUrl = stadiumImage;
+  const startLoad = (url, allowFallback) => {
   new THREE.TextureLoader().load(
-    stadiumUrl,
+    url,
     (texture) => {
       texture.colorSpace = THREE.SRGBColorSpace;
       // Cap anisotropy: 4 is visually identical to max for a backdrop, cheaper
@@ -177,6 +178,12 @@ function setupBackdrop(scene, renderer, crowdUniforms) {
     },
     undefined,
     (error) => {
+      if (allowFallback && url !== stadiumImage) {
+        // Blob handoff blocked (e.g. itch iframe CSP img-src) — retry direct
+        console.warn("blob texture failed, retrying direct asset URL");
+        startLoad(stadiumImage, false);
+        return;
+      }
       console.error("❌ Error loading stadium texture:", error);
       const fallback = new THREE.Mesh(
         new THREE.PlaneGeometry(100, 40),
@@ -187,6 +194,8 @@ function setupBackdrop(scene, renderer, crowdUniforms) {
       console.log("⚠️ Using fallback stadium background");
     },
   );
+  };
+  startLoad(stadiumUrl, true);
   });
 }
 

@@ -48,3 +48,20 @@ launched. Stop any dev/preview servers you start when finished.
   animation loop before screenshots render — only baked file changes can be
   verified visually. Polling slower than frame rate aliases the fast ball —
   instrument with requestAnimationFrame inside the page instead.
+
+## Pre-deploy verification (mandatory before any push/deploy)
+
+No commit may be pushed and no build deployed until the game is verified
+running — headlessly, by observation — in EVERY context it serves in:
+
+1. **Direct visit** — `vite preview` of the production build: play state
+   reached, stadium+crowd visible, hands visible, ball flying, zero page errors.
+2. **Embedded iframe (itch.io)** — the PRIMARY player surface, and a different
+   security context (sandbox/CSP/opaque origin): blob URLs, service workers,
+   fetch and storage behave differently than direct visits. After any butler
+   push, load https://abstash.itch.io/slip-catch headlessly, click Run game,
+   verify the full scene renders. A feature verified only locally or on
+   Netlify/Cloudflare is NOT verified — the 2026-12-15 regression (invisible
+   stadium in the itch embed) shipped exactly this way.
+3. If a context cannot be automated, disclose it and ask the user to eyeball
+   before pushing — never assume parity across contexts.
