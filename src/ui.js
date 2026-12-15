@@ -219,8 +219,10 @@ export function createUI({ onStart, onRestart, onToggleMute, onTogglePause } = {
 
   shareBtn.addEventListener("click", () => {
     const { score, catches } = lastResult;
-    const text = `I caught ${catches} in Slip Catch! Score ${score}`;
-    const url = location.href;
+    const text = `I scored ${score} in Slip Catch (${catches} catches in the cordon) — can you beat it?`;
+    // Canonical public URL: inside itch's iframe location.href is the
+    // html-classic.itch.zone embed host — sharing that circulates dead links.
+    const url = "https://catchtheswing.netlify.app/";
     if (navigator.share) {
       navigator.share({ title: "Slip Catch", text, url }).catch((err) => {
         if (err && err.name === "AbortError") return;
