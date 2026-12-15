@@ -44,3 +44,11 @@ zero — they feed itch ranking; zero engagement caps browse visibility.
 Each step: state what shipped, how it is expected to move which funnel stage,
 and what measurement will confirm it. No declared victory on a single spike;
 use rolling 7d comparisons against the 12-plays/30d baseline.
+
+## Visual audit log
+
+- 2026-12-15: FIXED fascia text overflow — loop guard assumed 430px text width,
+  measured ink is 526px at fs42. Now fs36 (ink ~451px) with segment-aware guard;
+  verified in-texture and in-game. OPEN artifact: clipped gold "00:1..." text
+  visible at sightscreen base center (baked-in texture remnant on boundary
+  boards) — investigate crop/paint-out next session. HUD alignment verified fine.

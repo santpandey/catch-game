@@ -53,12 +53,16 @@ async function convertToWebP() {
     console.log(`🎨 Fascia band colour: ${bandColor}`);
 
     // Generic signage repeated along the band; letters ~55% of band height
+    // Ink width measured at font-size 36: ~451px; dot needs ~20px more.
+    // Guard uses the true ink extent so instances never cross a segment edge.
+    const TEXT_INK = 451;
+    const STEP = 540;
     const textSpan = (x0, x1) => {
       let t = "";
-      const textY = BAND_Y + BAND_H / 2 + 15;
-      for (let x = x0 + 40; x < x1 - 430; x += 620) {
-        t += `<text x="${x}" y="${textY}" font-family="Arial, sans-serif" font-size="42" font-weight="bold" fill="#c9a44a" letter-spacing="3">SLIP CATCH PRACTICE</text>`;
-        t += `<text x="${x + 545}" y="${textY - 2}" font-family="Arial, sans-serif" font-size="26" fill="#d8d4c8">&#9679;</text>`;
+      const textY = BAND_Y + BAND_H / 2 + 13;
+      for (let x = x0 + 30; x + TEXT_INK + 50 <= x1 - 20; x += STEP) {
+        t += `<text x="${x}" y="${textY}" font-family="Arial, sans-serif" font-size="36" font-weight="bold" fill="#c9a44a" letter-spacing="3">SLIP CATCH PRACTICE</text>`;
+        t += `<text x="${x + TEXT_INK + 18}" y="${textY - 2}" font-family="Arial, sans-serif" font-size="24" fill="#d8d4c8">&#9679;</text>`;
       }
       return t;
     };
