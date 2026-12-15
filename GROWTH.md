@@ -60,3 +60,14 @@ use rolling 7d comparisons against the 12-plays/30d baseline.
   endpoints need session cookies (password) — paste-ready drafts remain the
   path. STILL OPEN: near-miss/new-best pop surfacing, beacon (lever 7),
   "00:1" boundary artifact.
+- 2026-12-15 URGENT REGRESSION (top priority next session): stadium texture
+  invisible inside itch iframe — hands/GLBs render, HUD works, crowd+stadium
+  missing. Diagnosis: boot-prefetch blob-URL handoff fails in itch iframe
+  context, most likely itch html-classic CSP img-src blocks blob: for Image
+  elements (GLBs use fetch — connect-src passes; texture uses ImageLoader —
+  blocked). Explains why everything works locally/Netlify but not in iframe.
+  FIX: error-fallback — consume blob URL but on load error retry with direct
+  vite asset URL in BOTH stadium.js (line ~96) and main.js GLB loading; also
+  consider skipping __bootAssets when embedded cross-origin. VERIFY inside
+  real itch iframe after push. NOTE: may affect ALL butler pushes since first
+  (boot prefetch shipped in both) — user sees broken game on production NOW.
