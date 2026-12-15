@@ -9,6 +9,7 @@ import { setupStadium } from "./src/stadium.js";
 import { setupFloodlights } from "./src/lights.js";
 import { createEffects } from "./src/effects.js";
 import { createUI } from "./src/ui.js";
+import { beacon } from "./src/beacon.js";
 import { createAudio } from "./src/audio.js";
 import {
   planDelivery,
@@ -656,6 +657,7 @@ function onRestart() {
   score = 0;
   streak = 0;
   multiplier = 1;
+  beacon("game_start");
   lives = 3;
   catches = 0;
   difficulty = 0;
@@ -798,6 +800,7 @@ function onCatch() {
       best = score;
       hadNewBest = true;
       ui.setBest(best);
+      ui.popMessage("New best!", "good");
       try {
         localStorage.setItem("slipcatch.best", String(best));
       } catch (e) {}
@@ -843,6 +846,7 @@ function onDrop() {
       stadium.setBest(best);
       ui.setBest(best);
       ui.showGameOver({ score, best, isNewBest, catches });
+      beacon("game_over", { score, catches, best });
       setPhase("result");
       return;
     }

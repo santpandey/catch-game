@@ -67,3 +67,5 @@
   for = "/og-image.jpg"
   [headers.values]
     Cache-Control = "public, max-age=86400"
+[functions]
+  directory = "netlify/functions"
