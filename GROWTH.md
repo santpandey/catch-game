@@ -52,3 +52,11 @@ use rolling 7d comparisons against the 12-plays/30d baseline.
   verified in-texture and in-game. OPEN artifact: clipped gold "00:1..." text
   visible at sightscreen base center (baked-in texture remnant on boundary
   boards) — investigate crop/paint-out next session. HUD alignment verified fine.
+- 2026-12-15 (late): lever-6 audit found share mechanic ALREADY existed
+  (navigator.share + clipboard fallback, game-over screen) but shared
+  location.href — inside itch iframe that is the dead html-classic.itch.zone
+  embed host. FIXED to canonical netlify URL + challenge copy. Devlog API
+  research: NO public itch API for devlogs; butler cannot post them; dashboard
+  endpoints need session cookies (password) — paste-ready drafts remain the
+  path. STILL OPEN: near-miss/new-best pop surfacing, beacon (lever 7),
+  "00:1" boundary artifact.
