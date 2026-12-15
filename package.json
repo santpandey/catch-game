@@ -12,7 +12,8 @@
     "generate-og": "node tools/generate-og-image.js",
     "generate-itch": "node tools/generate-itch-assets.js",
     "package-itch": "npm run build && cd dist && rm -f ../slip-catch.zip && zip -qr ../slip-catch.zip .",
-    "capture-store": "node tools/capture-store-assets.js"
+    "capture-store": "node tools/capture-store-assets.js",
+    "deploy-itch": "sh tools/deploy-itch.sh"
   },
   "devDependencies": {
     "playwright": "^1.65.1",

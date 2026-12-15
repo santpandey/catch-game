@@ -10,6 +10,7 @@
 - `npm run generate-og` — regenerate `public/og-image.jpg` (1200×630 share card) from `assets/stadium.webp`
 - `npm run generate-itch` — generate itch.io cover → `store-assets/itch-cover-630x500.png`
 - `npm run package-itch` — build + zip `dist/` contents → `slip-catch.zip` (itch.io HTML5 upload; index.html at zip root)
+- `npm run deploy-itch` — build + zip + push to itch.io (`abstash/slip-catch:html5`) via butler (`~/.local/bin/butler`, v15). Auth resolution order: `$BUTLER_API_KEY` env → `~/.config/itch/api-key` file → `butler login` creds. Key must never enter git or chat.
 - `npm run capture-store` — Playwright WebKit (headless) screenshot capture → `store-assets/` (needs `npx vite preview --port 4173`; env `BASE_URL`; engine in `~/Library/Caches/ms-playwright`, not a system browser install)
 - `node cdp-profile.js <url>?debug 15` — FPS/long-task/heap profile via CDP (Chromium-only; do not use, see browser notes)
 
