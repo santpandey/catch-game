@@ -112,10 +112,11 @@ export function createUI({ onStart, onRestart, onToggleMute, onTogglePause } = {
   const wordmark = el("h1", "sc-wordmark");
   wordmark.append(el("span", "sc-wordmark__slip", "SLIP"), el("span", "sc-wordmark__catch", "CATCH"));
   const tagline = el("p", "sc-tagline", "Floodlit slip-cordon practice. Track the swing, cup your hands, keep the streak alive.");
+  const titleChallenge = el("p", "sc-title__best");
   const titleBest = el("p", "sc-title__best");
   const hint = el("p", "sc-hint", "Move your mouse or finger to position your hands");
   const prompt = el("p", "sc-prompt", "Click or tap to play");
-  titleInner.append(wordmark, tagline, titleBest, hint, prompt);
+  titleInner.append(wordmark, tagline, titleChallenge, titleBest, hint, prompt);
   title.appendChild(titleInner);
 
   function start(e) {
@@ -222,18 +223,18 @@ export function createUI({ onStart, onRestart, onToggleMute, onTogglePause } = {
     const text = `I scored ${score} in Slip Catch (${catches} catches in the cordon) — can you beat it?`;
     // Canonical public URL: inside itch's iframe location.href is the
     // html-classic.itch.zone embed host — sharing that circulates dead links.
-    const url = "https://catchtheswing.netlify.app/";
+    const url = `https://catchtheswing.netlify.app/?c=${score}`;
     if (navigator.share) {
       navigator.share({ title: "Slip Catch", text, url }).catch((err) => {
         if (err && err.name === "AbortError") return;
-        copyText(`${text} ${url}`).then(
+        copyText(`${text}\n${url}`).then(
           () => setShareLabel("Link copied"),
           () => setShareLabel("Couldn't copy")
         );
       });
       return;
     }
-    copyText(`${text} ${url}`).then(
+    copyText(`${text}\n${url}`).then(
       () => setShareLabel("Link copied"),
       () => setShareLabel("Couldn't copy")
     );
@@ -360,6 +361,13 @@ export function createUI({ onStart, onRestart, onToggleMute, onTogglePause } = {
 
   function showTitle(best) {
     state = "title";
+    const c = parseInt(new URLSearchParams(location.search).get("c"), 10);
+    if (c > 0) {
+      titleChallenge.textContent = `A friend scored ${c} — can you beat it?`;
+      titleChallenge.hidden = false;
+    } else {
+      titleChallenge.hidden = true;
+    }
     const b = Math.floor(Number(best) || 0);
     if (b > 0) {
       titleBest.textContent = `Best: ${b}`;
